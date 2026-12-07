@@ -1,6 +1,9 @@
+"use client";
+import { useAuth } from "@/app/auth-context";
+
 export default function DashboardPage(){
 
     return <>
-    Hello world
+    Welcome to the dashboard, {useAuth().user?.name}!
     </>
 }

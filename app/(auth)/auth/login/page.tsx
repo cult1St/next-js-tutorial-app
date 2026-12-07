@@ -1,6 +1,9 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import Swal from "sweetalert2";
+import { useAuth } from "@/app/auth-context";
+import { LoginResponse } from "@/app/auth";
 
 type FormData = {
     email: string;
@@ -8,6 +11,7 @@ type FormData = {
 };
 
 export default function LoginPage() {
+    const { login } = useAuth();
     const [showPassword, setShowPassword] = useState(false);
     const [formData, setFormData] = useState<FormData>({
         email: "",
@@ -20,12 +24,23 @@ export default function LoginPage() {
         setShowPassword(!showPassword);
     }
 
+    const sweetAlert = (
+        success: boolean,
+        message: string
+    ) => {
+        return Swal.fire({
+            icon: success ? "success" : "error",
+            title: success ? "Success" : "Error",
+            text: message,
+        });
+    }
+
     const handleSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
         setLoading(true);
         event.preventDefault();
         //validate details
         if(formData.email == "" || formData.password == ""){
-            alert("Invalid Credentials");
+            sweetAlert(false, "Please fill in all fields");
             setLoading(false);
             return;
         }
@@ -33,7 +48,7 @@ export default function LoginPage() {
         console.log(formData);
 
         try{
-            const response = await fetch("http://127.0.0.1:8100/api/auth/login", {
+            const response = await fetch("https://unstockinged-unarduous-reece.ngrok-free.dev/api/auth/login", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
@@ -41,18 +56,24 @@ export default function LoginPage() {
                 body: JSON.stringify(formData),
             });
             if(!response.ok){
-                setError("Invalid Credentials");
+                const errorData = await response.json();
+                throw new Error("Failed to login user: " + errorData.detail);
                 return;
             }
             console.log("logged in");
-            const data = await response.json();
+            const data: LoginResponse = await response.json();
             console.log(data);
-            //set token
-
-            sessionStorage.setItem("authToken", data.token);
+            //login
+            login({
+                id: data.user.id,
+                name: data.user.name,
+                email: data.user.email,
+                token: data.access_token
+            });
             //redirect to dashboard
-          //  window.location.href = "/user/dashboard";
+            window.location.href = "/user/dashboard";
         }catch(error){
+            sweetAlert(false, error instanceof Error ? error.message : "An error occurred");
             console.error(error);
         }finally{
             setLoading(false);
@@ -111,13 +132,13 @@ export default function LoginPage() {
                                 value={formData.password}
                                 onChange={handleInputChange}
                             />
-                            <button
+                            {/* <button
                                 type="button"
                                 className="toggle-password"
                                 onClick={togglePasswordVisibility}
                             >
                                 {showPassword ? "Hide" : "Show"}
-                            </button>
+                            </button> */}
                             <small id="password-help">Use at least 8 characters.</small>
                         </div>
                         <p className="form-hint">

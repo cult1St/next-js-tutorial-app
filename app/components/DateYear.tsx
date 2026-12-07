@@ -1,7 +1,3 @@
-export default async function DateYear(){
-    "use cache";
-    const year = new Date().getFullYear()
-    return (<span>
-        {year}
-    </span>)
+export default function DateYear() {
+    return <span>{new Date().getFullYear()}</span>;
 }
